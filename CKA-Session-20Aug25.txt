@@ -1,0 +1,228 @@
+#For reference - https://github.com/cprakash2118/kubernetes-projects
+# Session notes/discussion - https://github.com/cprakash2118/K8S-CKA-session-Aug25
+
+kubernetes (k8s) - Container Orchetration tool.
+https://kubernetes.io 
+https://kubernetes.io/docs/home/
+https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+
+
+Point-01-# Product Name - kubernetes (k8s) - Native kubernetes (Community Product).
+
+Enterprise Kubernetes - [Red Hat OpenShift, Mirantis Kubernetes Engine, Google Kubernetes Engine, EKS,AKE etc).
+
+Containerization:-
+- Containerization Vs Virtulization:-
+
+Deploy multiple application [BookMyShow - booking-app; payment-app; avl-app etc]
+
+Case-01:- Physical Machine
+
+PM -> OS (RHEL/SUSE/CentOS) -> Provide "application RUN time" - Deploy applications.
+PM -> [Booking-app Java based ; payment-app python ; avl-app php based]
+
+Layer-04   End user application deployed 
+Layer-03   Application RUN time [compilter/libs/bins etc]
+Layer-02   Operating System (OS=RHEL)
+Layer-01   H/w 
+
+
+Containerization:-
+- Container Engine [docker/crio/rocket/conatinerd/podman  etc 
+- Container Orchetration [k8s/OKE/GKE/MKE/RKE etc ]
+
+End user application 
+Add on k8s services 
+Certified k8s installation via kubeadm 
+COntainer RUn TIme 
+RHEL 
+VM/hw
+**************************************
+Containerization:-
+- via Container Engine [docker/crio/rocket/conatinerd/podman  etc]
+- via Container Orchetration [k8s/OKE/GKE/MKE/RKE etc ]
+
+###Task-01
+- Deploy kubernetes on RHEL (3 nodes; 5 node cluster)
+   1 master 
+   2 workers
+   ---------
+   3 master 
+   2 worker    
+  
+1-)Base Operating System (RHLE)
+   Version RHEL9.5/CentOS9.x
+   50GiB - Storage
+   10GiB - RAM 
+   4 core - CPU 
+
+2-) INstall and configure - container Run Time like 'Containerd' on all nodes (master/worker).
+    FYI- Containerd is a systemd process.
+    https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+
+
+3-) INstall kubelet as a agent on every node	
+  Kubernetes (k8s) version - 
+  Reference - https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+  Installing kubeadm (Kubernetes v1.32)
+  
+  
+###########################################################################################
+1-master [2 cores; 6GB RAM, 50GiB SSD] 
+2-worker [2 cores; 6GB RAM, 50GiB SSD] 
+or
+1-master [4 cores; 8GB RAM, 100GiB SSD] 
+2-worker [4 cores; 8GB RAM, 100GiB SSD] 
+
+1- Hostname, Network, DNS client:- 
+# hostnamectl set-hostname k8s-master-01.lab.example.com
+# hostname -I >> /etc/hosts
+# hostname >> /etc/hosts
+# vim /etc/hosts 
+172.25.230.188 k8s-master-01.lab.example.com
+172.25.231.33  k8s-worker-01.lab.example.com
+172.25.231.142 k8s-worker-02.lab.example.com
+
+###
+Step2:-Add Kernel Modules:-
+
+To load the necessary kernel modules required by Kubernetes, you can use the modprobe command followed by the module names (on each node).
+modprobe br_netfilter
+modprobe ip_vs
+modprobe ip_vs_rr
+modprobe ip_vs_wrr
+modprobe ip_vs_sh
+modprobe overlay
+
+lsmod | egrep 'br_netfilter|ip_vs|ip_vs_rr|ip_vs_sh|ip_vs_wrr|overlay'
+
+cat > /etc/modules-load.d/kubernetes.conf << EOF
+br_netfilter
+ip_vs
+ip_vs_rr
+ip_vs_wrr
+ip_vs_sh
+overlay
+EOF
+
+cat > /etc/sysctl.d/kubernetes.conf << EOF
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.bridge.bridge-nf-call-iptables = 1
+EOF
+# sysctl --system
+
+
+
+###
+Step3#
+sudo swapoff -a
+sed -e '/swap/s/^/#/g' -i /etc/fstab
+cat /etc/fstab
+sudo swapoff -a
+sed -e '/swap/s/^/#/g' -i /etc/fstab
+cat /etc/fstab
+
+
+###
+Step-4#
+
+sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+sudo dnf makecache
+sudo dnf -y install containerd.io
+sudo sh -c "containerd config default > /etc/containerd/config.toml" ; cat /etc/containerd/config.toml
+
+Using your preferred text editor, open the /etc/containerd/config.toml file and set the SystemdCgroup variable to true (SystemdCgroup = true):
+SystemdCgroup = true
+
+systemctl enable --now containerd.service 
+
+sudo systemctl reboot
+sudo systemctl status containerd.service
+
+# vim /etc/crictl.yaml
+runtime-endpoint: unix:///run/containerd/containerd.sock
+
+dnf install kernel-devel
+
+
+Step5#
+*************************
+
+cat <<EOF | sudo tee /etc/yum.repos.d/kubernetes.repo
+[kubernetes]
+name=Kubernetes
+baseurl=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/
+enabled=1
+gpgcheck=1
+gpgkey=https://pkgs.k8s.io/core:/stable:/v1.31/rpm/repodata/repomd.xml.key
+exclude=kubelet kubeadm kubectl cri-tools kubernetes-cni
+EOF
+
+
+dnf makecache; dnf install -y kubelet kubeadm kubectl --disableexcludes=kubernetes
+systemctl enable --now kubelet.service
+
+
+NOte: Till here all above steps on all the nodes [master/worker]
+
+
+##############################################################################
+##############################################################################
+Step6#  (Below Only on master node)
+sudo kubeadm config images pull
+
+sudo kubeadm init --pod-network-cidr=10.244.0.0/16
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+
+kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/tigera-operator.yaml
+
+curl -O https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/custom-resources.yaml
+or
+wget https://raw.githubusercontent.com/projectcalico/calico/v3.26.1/manifests/custom-resources.yaml
+
+
+sed -i 's/cidr: 192\.168\.0\.0\/16/cidr: 10.244.0.0\/16/g' custom-resources.yaml
+
+kubectl create -f custom-resources.yaml
+
+
+sudo kubeadm token create --print-join-command
+
+Troubleshooting steps:- 
+kubeadm reset -f 
+rm -rf /etc/cni/net.d
+rm -rf /var/lib/cni/
+rm -rf /etc/kubernetes
+systemctl restart containerd.service 
+sudo kubeadm init --pod-network-cidr=10.244.0.0/16
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+
+systemctl restart containerd.service 
+###################################################################
+
+Applicatoin deployment:-
+Kubernetes resources:-
+1-namespace
+2-pod (one more more containers) 
+3-replicaSet (rs)
+4-Deployment (deploy)
+5-DaemonSet 
+6-statefulSet 
+7-secret 
+8-configmap (cm).
+etc 
+
+
+
+
+
+
+
+
