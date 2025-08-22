@@ -1,0 +1,110 @@
+https://github.com/cprakash2118/DO280-21-AUg25-Session-notes
+
+-Point-01-#
+***********************
+Product - Red Hat OpenShift
+Product Editions:-
+
+1-)Cloud services editions
+ - "Red Hat OpenShift" Service on AWS     - [Platform=AWS; POC=Amazon] - Also know as "ROSA"
+ - Microsoft Azure "Red Hat OpenShift"    - [Platform=Azure; POC=Microsoft Azure] know as "ARO"
+ - "Red Hat OpenShift" Dedicated          - [Platform=AWS/GCP; POC=Red Hat]
+ - "Red Hat OpenShift" on IBM Cloud       - [Platform=IBM ; POC=IBM]
+ 
+2-) Self-managed editions
+ - Red Hat OpenShift Kubernetes Engine     - [Basic;RHOKE]
+ - Red Hat OpenShift Container Platform      [Standard; RHOCP]
+ - Red Hat OpenShift Platform Plus           [Add on Service ; RHOPP]
+ - Red Hat OpenShift Virtualization Engine   [REd Hat OpenShift Virtualization]
+ 
+3-) Services & add-ons
+ - Red Hat OpenShift AI
+ - Red Hat OpenShift Lightspeed
+ - Red Hat OpenShift Virtualization
+ - Red Hat Quay
+ - Red Hat Advanced Cluster Management for Kubernetes
+ - Red Hat Advanced Cluster Security for Kubernetes
+ - Red Hat Advanced Developer Suite
+ - Red Hat OpenShift Consulting
+
+***********************
+-Point-02-# Classroom emvironment:-
+1-) Users details:-
+   - Login to VM/servers.
+     student/student [sudo access]
+	 root/redhat    
+	 
+   - Login to OCP cluster.
+     - client required to communicate with OCP cluster [oc - openshift-client]
+     - All coomuincation via API using oc or Web Console.	 
+	 - userName=admin;password=redhatocp [cluster-admin user - It's same as root access w.r.t Linux]
+	 - userName=developer;password=developer [basic account]
+	 - API URL - https://api.ocp4.example.com:6443 
+	 Concept behind the screen - https://api.clusterName.baseDomain:6443 
+	 As per LAB - clusterNAme=ocp4, baseDomain=example.com 
+	 
+	 - Web COnsole - https://appName-nsName.apps.clusterNAme.baseDomain
+	   Web Console - https://console-openshift-console.apps.ocp4.example.com 
+	   
+2-) Network/DOmain information:-
+     Network Name                        Domain Name                   IP Range
+	classroom Network                   example.com                    172.25.252.0/24 
+	student network                     lab.example.com                172.25.250.0/24 
+	CLuster Network                     ocp4.example.com               192.168.50.0/24 
+	Isolated Network                    ----------------               192.168.51.0/24 (multus 2ndry network).
+	
+3-) VMs/Servers: information:-
+     classroom.example.com               172.25.252.254/24       Provide connectity with internet
+	 workstation.lab.example.com         172.25.250.9/24         Jump Server (oc,helm,etc).
+	 bastion.lab.example.com             172.25.250.254/24       Connect Student network to Classroom network.
+	 utility.lab.example.com             172.25.250.252/24       DNS/DHCP/Apache/HAproxy/NFS-server/apache 
+	 registry.ocp4.example.com           192.168.50.50/24        Private registry
+	 idm.ocp4.example.com                192.168.50.40/24        LDAP part.
+	 master01.ocp4.example.com           192.168.50.10/24        master & worker nodes.
+	 
+*********************
+Login to OCP cluster:- 
+Task-01:- 
+user71-80 & password=redhat123
+SecretName = secret-admin (generic)
+IdP provider name=IdP-htpasswds-sre-team 
+
+user81-90 & password=redhat133
+SecretName = secret-apps (generic)
+IdP provider name=IdP-htpasswds-apps-team 
+
+
+User ?
+Group ?
+serviceAccount?
+Identity Provider (IdP) ?
+
+Authentication:-
+- Token Based auth - IdP (Identity Provider = htpasswd, LDAP, OpenIDConnect etc).
+  IdP=htpasswd - Authentication done by IdP.
+  Once authentication done then Oauth do authorization (Oauth is an identity Broker).
+  Oauth is a inbuild service in OpenShift.
+
+- Certificate based auth. 
+   Certificate with expiry.
+
+Step-1:-
+Create Database using htpasswd utility.
+htpasswd -c -B -b htpasswd user1 redhat123 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
